@@ -83,6 +83,9 @@ export default defineComponent({
     openPath: { type: String, default: "" },
     /** the texts, over the app's vue-i18n's (gadGit) and the defaults */
     messages: { type: Object as PropType<Partial<GitMessages>>, default: undefined },
+    /** a commit (its hash) opened when it mounts — its message, its files —,
+     * in the log, whether or not in its page loaded; again when it changes */
+    commit: { type: String, default: "" },
   },
   emits: {
     /** the working files changed here (a stash made, put back) */
@@ -406,9 +409,17 @@ export default defineComponent({
       void show();
     }
 
+    // the commit asked for (props.commit): the log, it opened
+    const openAsked = (hash: string) => {
+      if (!/^[0-9a-f]{4,64}$/i.test(hash)) return;
+      mode.value = "log";
+      openCommit(hash);
+    };
+    watch(() => props.commit, (v) => v && openAsked(v));
     onMounted(async () => {
       await loadBranches();
-      if (mode.value === "compare") void showCompare();
+      if (props.commit) openAsked(props.commit);
+      else if (mode.value === "compare") void showCompare();
     });
     const refresh = async () => {
       await loadBranches();
